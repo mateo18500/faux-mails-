@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sénior Connect - Messagerie</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f1f3f4;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #D9654E;
+      padding: 10px 20px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    header .left {
+      display: flex;
+      align-items: center;
+
+    }
+
+    header img {
+      height: 80px;
+      margin-right: 15px;
+    }
+
+    header h1 {
+      font-size: 1.4em;
+      color: #1a73e8;
+      margin: 0;
+    }
+
+    .close-page {
+      background: #e53935;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-size: 0.9em;
+      cursor: pointer;
+    }
+
+    .container {
+      display: flex;
+      height: calc(100vh - 62px);
+    }
+
+    .sidebar {
+      width: 240px;
+      background-color: #D4A33F;
+      border-right: 1px solid #ddd;
+      padding: 20px 10px;
+    }
+
+    .menu-item {
+      padding: 12px 20px;
+      border-radius: 20px;
+      color: #202124;
+      margin: 5px 0;
+      cursor: pointer;
+    }
+
+    .menu-item:hover,
+    .menu-item.active {
+      background-color: #e8f0fe;
+      color: #1967d2;
+      font-weight: bold;
+    }
+
+    .content {
+      flex: 1;
+      padding: 20px 30px;
+      background-color: #f1f3f4;
+      overflow-y: auto;
+    }
+
+    .buttons {
+      margin-bottom: 15px;
+    }
+
+    .buttons button {
+      background: #1a73e8;
+      color: white;
+      padding: 10px 16px;
+      margin-right: 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+
+    .buttons button:hover {
+      background-color: #1558b0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 14px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+
+    tr:hover {
+      background-color: #f8f9fa;
+    }
+
+    a {
+      text-decoration: none;
+      color: #202124;
+      font-weight: 500;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background-color: #fff;
+      margin: 5% auto;
+      padding: 30px;
+      border-radius: 8px;
+      width: 500px;
+      max-width: 90%;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .modal-content h3 {
+      margin-top: 0;
+      font-size: 1.2em;
+      color: #202124;
+    }
+
+    .modal-content p {
+      margin: 10px 0;
+      color: #333;
+      line-height: 1.5em;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.2em;
+      float: right;
+      cursor: pointer;
+      color: #999;
+    }
+
+    .close-btn:hover {
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="left">
+    <img src="logo.png" alt="Logo Sénior Connect">
+    <h1>Sénior Connect</h1>
+  </div>
+  <button class="close-page" onclick="fermerPage()">❌ Fermer la page</button>
+</header>
+
+<div class="container">
+  <div class="sidebar">
+    <div class="menu-item active" onclick="changerVue('reçus')">📥 Reçus</div>
+    <div class="menu-item" onclick="changerVue('corbeille')">🗑 Corbeille</div>
+  </div>
+
+  <div class="content">
+    <div class="buttons" id="actions">
+      <button onclick="deplacerVers('corbeille')">🗑 Supprimer</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Expéditeur</th>
+          <th>Objet</th>
+        </tr>
+      </thead>
+      <tbody id="liste-mails"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal" id="mailModal">
+  <div class="modal-content" style="font-family: Arial, sans-serif;">
+    <button class="close-btn" onclick="fermerMail()">✖</button>
+    <h2 id="modalObjet" style="font-size: 20px; margin-bottom: 5px; color: #202124;"></h2>
+    <div style="font-size: 14px; color: #5f6368; margin-bottom: 15px;">
+      <strong id="modalExpediteurNom">Expéditeur</strong> 
+      &lt;<span id="modalExpediteurMail">expediteur@email.com</span>&gt;
+      <div style="margin-top: 4px;">ven. 1 août 11:08 (simulé)</div>
+    </div>
+    <div id="modalContenu" style="font-size: 15px; color: #202124; line-height: 1.6;"></div>
+  </div>
+</div>
+
+<script>
+  const mails = {
+    reçus: [],
+    corbeille: []
+  };
+
+  let vueActive = "reçus";
+  let compteurId = 1;
+
+  const sujetsFictifs = [
+    { de: "EDF Service", objet: "Votre facture est disponible", contenu: "Bonjour, votre facture de juillet est prête. Merci de consulter votre espace client." },
+    { de: "cartevitale@assuranceremb.fr", objet: "Mise à jour Carte Vitale urgente", contenu: "Une erreur de synchronisation a été détectée. Cliquez ici pour mettre à jour." },
+    { de: "Jean Dupuis", objet: "Photos du mariage 📷", contenu: "Coucou, voici les photos du mariage comme promis. On s’est bien amusés !" },
+    { de: "CAF - Compte Famille", objet: "Notification de paiement", contenu: "Votre allocation a été versée ce jour. Consultez votre relevé dans l’espace personnel." },
+    { de: "Microsoft Sécurité", objet: "Alerte de connexion suspecte", contenu: "Une tentative de connexion a été repérée. Cliquez ici pour sécuriser votre compte." },
+    { de: "info@loterie-européenne.com", objet: "🎉 Vous avez gagné 500 000€", contenu: "Félicitations ! Veuillez transmettre vos coordonnées pour le virement." },
+    { de: "contact@mairie-bourges.fr", objet: "Réunion de quartier", contenu: "Madame, Monsieur, une réunion est prévue le 10 août. Merci de confirmer votre présence." },
+    { de: "Livres Hebdo", objet: "Nouvelle sélection lecture", contenu: "Découvrez nos 10 coups de cœur du mois ! Des romans, des polars, et des BD." },
+    { de: "support@paypal-notif.com", objet: "Problème de paiement détecté", contenu: "Votre compte sera suspendu sans vérification immédiate. Cliquez ici." },
+    { de: "Lucie Dupont", objet: "Coucou Mamie 💌", contenu: "Je pense fort à toi ! J’espère que tu vas bien. Je t’embrasse très fort 💕" }
+  ];
+
+  const dejaEnvoyes = new Set();
+
+  function changerVue(vue) {
+    vueActive = vue;
+    document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.menu-item').forEach(el => {
+      if (el.innerText.toLowerCase().includes(vue)) el.classList.add('active');
+    });
+    renderMails();
+  }
+
+  function renderMails() {
+    const tbody = document.getElementById("liste-mails");
+    tbody.innerHTML = "";
+
+    mails[vueActive].forEach(mail => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="checkbox" value="${mail.id}"></td>
+        <td><a href="#" onclick="ouvrirMail(${mail.id}); return false;">${mail.de}</a></td>
+        <td>${mail.objet}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById("actions").innerHTML = 
+      vueActive === "corbeille"
+        ? `<button onclick="restaurer()">♻️ Restaurer</button>`
+        : `<button onclick="deplacerVers('corbeille')">🗑 Supprimer</button>`;
+  }
+
+  function deplacerVers(destination) {
+    const checkboxes = document.querySelectorAll('#liste-mails input[type="checkbox"]:checked');
+    const ids = Array.from(checkboxes).map(cb => parseInt(cb.value));
+    if (ids.length === 0) return alert("Sélectionne au moins un message.");
+    mails[vueActive] = mails[vueActive].filter(mail => {
+      if (ids.includes(mail.id)) {
+        mails[destination].unshift(mail);
+        return false;
+      }
+      return true;
+    });
+    renderMails();
+  }
+
+  function restaurer() {
+    const checkboxes = document.querySelectorAll('#liste-mails input[type="checkbox"]:checked');
+    const ids = Array.from(checkboxes).map(cb => parseInt(cb.value));
+    if (ids.length === 0) return alert("Sélectionne au moins un message.");
+    mails.corbeille = mails.corbeille.filter(mail => {
+      if (ids.includes(mail.id)) {
+        mails.reçus.unshift(mail);
+        return false;
+      }
+      return true;
+    });
+    renderMails();
+  }
+
+  function ouvrirMail(id) {
+  const mail = mails[vueActive].find(m => m.id === id);
+  if (!mail) return;
+
+  const [nom, domaine] = mail.de.includes("@") ? mail.de.split("@") : [mail.de, "exemple.com"];
+
+  document.getElementById("modalObjet").innerText = mail.objet;
+  document.getElementById("modalExpediteurNom").innerText = nom;
+  document.getElementById("modalExpediteurMail").innerText = `${nom.toLowerCase().replace(/\s/g, ".")}@${domaine}`;
+  document.getElementById("modalContenu").innerHTML = mail.contenu;
+
+  document.getElementById("mailModal").style.display = "block";
+}
+
+  function fermerMail() {
+  document.getElementById("mailModal").style.display = "none";
+}
+
+  function ajouterMailAuto() {
+    if (dejaEnvoyes.size >= sujetsFictifs.length) return; // Stop quand tous sont envoyés
+
+    let mail;
+    do {
+      mail = sujetsFictifs[Math.floor(Math.random() * sujetsFictifs.length)];
+    } while (dejaEnvoyes.has(mail.objet + mail.de));
+
+    dejaEnvoyes.add(mail.objet + mail.de);
+
+    mails.reçus.unshift({
+      id: compteurId++,
+      de: mail.de,
+      objet: mail.objet,
+      contenu: mail.contenu
+    });
+
+    if (vueActive === "reçus") renderMails();
+  }
+
+  setInterval(ajouterMailAuto, 5000);
+  ajouterMailAuto();
+</script>
+<footer style="text-align: center; font-size: 13px; color: #888; padding: 15px 0;">
+  © 2025 Matéo calléja-Sénior Connect – Tous droits réservés
+</footer>
+</body>
+</html>
